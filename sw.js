@@ -1,5 +1,5 @@
 // Fairway Eight service worker: cache the app shell, keep Google Fonts for offline play.
-const CACHE = 'fairway-eight-v2';
+const CACHE = 'fairway-eight-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

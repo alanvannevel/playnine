@@ -161,6 +161,8 @@ button:focus-visible{outline:2px solid var(--gold-hi);outline-offset:2px}
 .btn{height:46px;padding:0 20px;border-radius:23px;font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
 .btn.primary{background:var(--gold-hi);color:#2e2200;box-shadow:0 3px 0 var(--gold),0 6px 14px rgba(0,0,0,.3)}
 .btn.primary:active{transform:translateY(2px);box-shadow:0 1px 0 var(--gold)}
+.btn.sm{padding:0 14px;font-size:15.5px}
+@media (max-width:400px){.keep .sub{display:none}.keep .k b{font-size:15px;line-height:1.05}.btn.sm{padding:0 12px;font-size:14.5px}}
 .btn.ghost{box-shadow:inset 0 0 0 1.5px var(--chalk-dim);color:var(--chalk)}
 .btn.ink{background:var(--felt);color:var(--chalk)}
 .keep{display:flex;align-items:center;gap:10px;width:100%;max-width:440px}
@@ -329,12 +331,12 @@ function humanTakeDiscard(){
   S.held = S.discard.pop(); S.heldBy = 0; S.src = 'discard'; S.phase = 'holdDiscard';
   buzz(); commit();
 }
-function humanToss(){
+function humanToss(flip){
   if(S.turn!==0 || S.phase!=='holdDraw') return;
   const v = S.held;
   S.discard.push(v); S.held = null; S.heldBy = null; S.src = null; fx.flip.add('disc'); buzz();
   const downs = downCount(S.hands[0]);
-  if(downs===1){ S.msg=`You lined up the putt and skipped the ${fmt(v)}.`; endTurn(); }
+  if(downs===1 && !flip){ S.msg=`You lined up the putt and skipped the ${fmt(v)}.`; endTurn(); }
   else if(downs>0){ S.phase='mustFlip'; S.msg=`You discarded ${fmt(v)}.`; commit(); }
   else { S.msg=`You discarded ${fmt(v)}.`; endTurn(); }
 }
@@ -380,9 +382,10 @@ function plan(x, fromDiscard){
   if(!fromDiscard){
     const downs = h.map((c,i)=>c.up?-1:i).filter(i=>i>=0);
     if(downs.length===1) opts.push({type:'skip', g: -feed(x) + Math.random()*0.01}); // lining up the putt
-    else for(const j of downs){
+    for(const j of downs){
       const partner = h[j<4?j+4:j-4];
       let g = tempo - feed(x) + (partner.up ? 0 : 0.1);
+      if(!final && downs.length===1){ const h2=h.map(c=>({...c})); h2[j].up=true; h2[j].v=EV; g -= goOutCost(h2); }
       opts.push({type:'flip', i:j, g: g + Math.random()*0.01});
     }
     if(!downs.length) opts.push({type:'toss', g: -feed(x)});
@@ -529,7 +532,7 @@ function tableHTML(){
 }
 function barHTML(){
   if(S.turn===0 && !busy && S.phase==='holdDraw'){
-    if(downCount(S.hands[0])===1) return `<div class="keep"><div class="k"><b>Lining up the putt</b>Tap a card to swap, or skip to discard and pass.</div><button class="btn primary" data-act="toss">Skip</button></div>`;
+    if(downCount(S.hands[0])===1) return `<div class="keep"><div class="k"><b>Line up the putt</b><span class="sub">Swap a card, skip, or flip your last.</span></div><button class="btn ghost sm" data-act="tossflip">Flip last</button><button class="btn primary sm" data-act="toss">Skip</button></div>`;
     return `<div class="keep"><div class="k"><b>Keep it?</b>Tap any card in your grid to swap.</div><button class="btn primary" data-act="toss">Discard</button></div>`;
   }
   if(S.turn===0 && !busy && S.phase==='holdDiscard'){
@@ -582,7 +585,7 @@ function rulesHTML(){
   <ul><li><b>Take the discard:</b> you must swap it with one of your 8 cards. The replaced card goes face-up on the discard.</li>
   <li><b>Draw from the pile:</b> swap it with any of your cards, or discard it. If you discard it you must flip one of your face-down cards.</li></ul>
   <h4>Lining up the putt</h4>
-  <ul><li>When you have only one face-down card left, you don’t have to flip it.</li><li>Draw a card, then swap it with any card (face-up or face-down), or tap <b>Skip</b> to discard it and end your turn.</li><li>You can still take the discard and swap it with any card.</li></ul>
+  <ul><li>When you have only one face-down card left, you don’t have to flip it.</li><li>Draw a card, then swap it with any card (face-up or face-down), tap <b>Skip</b> to discard it and end your turn, or tap <b>Flip last</b> to discard it and flip your last card.</li><li>You can still take the discard and swap it with any card.</li></ul>
   <h4>Scoring</h4>
   <ul><li>Two matching cards in the same column cancel to <b>0</b>.</li><li>Two Hole-in-One cards (${MINUS}5) in a column don’t cancel. They count ${MINUS}10.</li><li>Deck: four ${MINUS}5s and eight each of 0 through 12 (108 cards).</li></ul>
   <h4>Finishing a hole</h4>
@@ -655,7 +658,8 @@ document.addEventListener('click', e => {
   if(act==='card') humanCard(+t.dataset.i);
   else if(act==='draw') humanDraw();
   else if(act==='disc') humanTakeDiscard();
-  else if(act==='toss') humanToss();
+  else if(act==='toss') humanToss(false);
+  else if(act==='tossflip') humanToss(true);
 });
 $('#ov').addEventListener('click', e => { if(e.target.id==='ov' && S.phase!=='gameOver') closeSheet(); });
 addEventListener('resize', fit);
