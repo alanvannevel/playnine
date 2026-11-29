@@ -223,9 +223,9 @@ let aiToken = 0;
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function newDeck(){ const d=[]; for(let i=0;i<4;i++) d.push(-5); for(let v=0;v<=12;v++) for(let i=0;i<8;i++) d.push(v); return shuffle(d); }
 function colScore(a,b){ return (a===b && a!==-5) ? 0 : a+b; }
-// Bonus: 2+ face-up matched columns of the same number earn -10 for each column beyond the first.
+// Bonus: 2, 3 or 4 face-up matched columns of the same number earn -10, -15 or -20.
 function matchGroups(h){ const g={}; for(let c=0;c<4;c++){ const a=h[c], b=h[c+4]; if(a.up&&b.up&&a.v===b.v) g[a.v]=(g[a.v]||0)+1; } return g; }
-function bonus(h){ let s=0; const g=matchGroups(h); for(const v in g) if(g[v]>1) s -= 10*(g[v]-1); return s; }
+function bonus(h){ let s=0; const g=matchGroups(h); for(const v in g) if(g[v]>1) s -= 5*g[v]; return s; }
 function handScore(h){ let s=bonus(h); for(let c=0;c<4;c++) s+=colScore(h[c].v,h[c+4].v); return s; }
 function showing(h){ let s=bonus(h); for(let c=0;c<4;c++){ const a=h[c], b=h[c+4]; if(a.up&&b.up) s+=colScore(a.v,b.v); else if(a.up) s+=a.v; else if(b.up) s+=b.v; } return s; }
 function downCount(h){ return h.filter(c=>!c.up).length; }
@@ -592,7 +592,7 @@ function rulesHTML(){
   <h4>Lining up the putt</h4>
   <ul><li>When you have only one face-down card left, you don’t have to flip it.</li><li>Draw a card, then swap it with any card (face-up or face-down), tap <b>Skip</b> to discard it and end your turn, or tap <b>Flip last</b> to discard it and flip your last card.</li><li>You can still take the discard and swap it with any card.</li></ul>
   <h4>Scoring</h4>
-  <ul><li>Two matching cards in the same column cancel to <b>0</b>.</li><li>Two Hole-in-One cards (${MINUS}5) in a column don’t cancel. They count ${MINUS}10.</li><li><b>Bonus strokes:</b> two matched columns of the same number take ${MINUS}10 off your score, three take ${MINUS}20, and four take ${MINUS}30. Two pairs of sixes score ${MINUS}10. Two pairs of Hole-in-Ones score ${MINUS}30.</li><li>Deck: four ${MINUS}5s and eight each of 0 through 12 (108 cards).</li></ul>
+  <ul><li>Two matching cards in the same column cancel to <b>0</b>.</li><li>Two Hole-in-One cards (${MINUS}5) in a column don’t cancel. They count ${MINUS}10.</li><li><b>Bonus strokes:</b> two matched columns of the same number take ${MINUS}10 off your score, three take ${MINUS}15, and four take ${MINUS}20. Two pairs of sixes score ${MINUS}10. Two pairs of Hole-in-Ones score ${MINUS}30.</li><li>Deck: four ${MINUS}5s and eight each of 0 through 12 (108 cards).</li></ul>
   <h4>Finishing a hole</h4>
   <ul><li>When a player has all 8 cards face-up, the other player gets one final turn. Then every card is revealed and scored.</li></ul>
   <div class="row"><button class="btn ghost" style="color:var(--ink);box-shadow:inset 0 0 0 1.5px #c7cec6" data-act="restart">New game</button><button class="btn ink" data-act="close">Back to play</button></div>`;
